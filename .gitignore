@@ -1,0 +1,27 @@
+# Rust / Cargo
+/target/
+src-tauri/target/
+Cargo.lock.bak
+
+# Tauri bundler local tools & resources
+src-tauri/gen/
+
+# Node / Frontend
+node_modules/
+dist/
+*.local
+
+# Workspace-local build toolchains (never commit)
+.toolchains/
+
+# Build outputs & test artifacts
+release/
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.env
+.env.*
