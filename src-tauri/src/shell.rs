@@ -12,12 +12,15 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::UI::Shell::{
     FileOpenDialog, ShellLink, ShellExecuteW, SHCreateItemFromParsingName, SHGetFileInfoW,
-    FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, IFileOpenDialog, IShellItem,
-    IShellLinkW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_FLAGS, SIGDN_FILESYSPATH,
+    SHGetStockIconInfo, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, IFileOpenDialog,
+    IShellItem, IShellItemImageFactory, IShellLinkW, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON,
+    SHGFI_FLAGS, SHGFI_USEFILEATTRIBUTES, SHGSI_ICON, SHGSI_LARGEICON, SHSTOCKICONINFO,
+    SIID_LINK, SIIGBF_BIGGERSIZEOK, SIIGBF_ICONONLY, SIGDN_FILESYSPATH,
 };
 use windows_sys::Win32::Graphics::Gdi::{
-    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, SelectObject,
-    BITMAPINFO as WBitmapInfo, BITMAPINFOHEADER as WBitmapInfoHeader, HBITMAP,
+    CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GetDIBits, GetObjectW, SelectObject,
+    BITMAP as WBitmap, BITMAPINFO as WBitmapInfo, BITMAPINFOHEADER as WBitmapInfoHeader, DIB_RGB_COLORS,
+    HBITMAP,
 };
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, REG_SZ,
@@ -126,25 +129,90 @@ fn fnv1a_hex(data: &[u8]) -> String {
     format!("{h:016x}")
 }
 
-fn hicon_to_png_bytes(hicon: HICON) -> Option<Vec<u8>> {
-    if hicon.is_null() {
-        return None;
+fn rgba_to_png_bytes(rgba: Vec<u8>, w: u32, h: u32) -> Option<Vec<u8>> {
+    let img = RgbaImage::from_raw(w, h, rgba)?;
+    let mut out: Vec<u8> = Vec::new();
+    image::DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut out), ImageFormat::Png).ok()?;
+    Some(out)
+}
+
+fn premul_bgra_to_rgba(bgra: &[u8]) -> Vec<u8> {
+    let mut rgba = Vec::with_capacity(bgra.len());
+    for p in bgra.chunks_exact(4) {
+        let a = p[3] as u32;
+        if a == 0 {
+            rgba.extend_from_slice(&[0, 0, 0, 0]);
+        } else if a == 255 {
+            rgba.extend_from_slice(&[p[2], p[1], p[0], 255]);
+        } else {
+            let r = ((p[2] as u32 * 255 + a / 2) / a).min(255) as u8;
+            let g = ((p[1] as u32 * 255 + a / 2) / a).min(255) as u8;
+            let b = ((p[0] as u32 * 255 + a / 2) / a).min(255) as u8;
+            rgba.extend_from_slice(&[r, g, b, a as u8]);
+        }
     }
+    rgba
+}
+
+unsafe fn read_hbitmap_bgra(hbm: HBITMAP) -> Option<(u32, u32, Vec<u8>)> {
     unsafe {
+        let mut bm: WBitmap = std::mem::zeroed();
+        if GetObjectW(hbm as _, std::mem::size_of::<WBitmap>() as i32, &mut bm as *mut WBitmap as *mut std::ffi::c_void) == 0 {
+            return None;
+        }
+        let w = bm.bmWidth;
+        let h = bm.bmHeight.abs();
+        if w <= 0 || h <= 0 || w > 1024 || h > 1024 {
+            return None;
+        }
+        let mut bmi = WBitmapInfo {
+            bmiHeader: WBitmapInfoHeader {
+                biSize: std::mem::size_of::<WBitmapInfoHeader>() as u32,
+                biWidth: w,
+                biHeight: -h,
+                biPlanes: 1,
+                biBitCount: 32,
+                biCompression: 0,
+                biSizeImage: (w * h * 4) as u32,
+                biXPelsPerMeter: 0,
+                biYPelsPerMeter: 0,
+                biClrUsed: 0,
+                biClrImportant: 0,
+            },
+            bmiColors: [Default::default()],
+        };
+        let mut buf = vec![0u8; (w as usize) * (h as usize) * 4];
         let hdc = CreateCompatibleDC(std::ptr::null_mut());
         if hdc.is_null() {
-            DestroyIcon(hicon);
+            return None;
+        }
+        let got = GetDIBits(hdc, hbm, 0, h as u32, buf.as_mut_ptr() as *mut std::ffi::c_void, &mut bmi, DIB_RGB_COLORS);
+        DeleteDC(hdc);
+        if got == 0 {
+            return None;
+        }
+        Some((w as u32, h as u32, buf))
+    }
+}
+
+unsafe fn draw_hicon_bgra(hicon: HICON, w: i32, h: i32) -> Option<Vec<u8>> {
+    unsafe {
+        if hicon.is_null() || w <= 0 || h <= 0 {
+            return None;
+        }
+        let hdc = CreateCompatibleDC(std::ptr::null_mut());
+        if hdc.is_null() {
             return None;
         }
         let bmi = WBitmapInfo {
             bmiHeader: WBitmapInfoHeader {
                 biSize: std::mem::size_of::<WBitmapInfoHeader>() as u32,
-                biWidth: 32,
-                biHeight: -32,
+                biWidth: w,
+                biHeight: -h,
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: 0,
-                biSizeImage: 32 * 32 * 4,
+                biSizeImage: (w * h * 4) as u32,
                 biXPelsPerMeter: 0,
                 biYPelsPerMeter: 0,
                 biClrUsed: 0,
@@ -157,33 +225,122 @@ fn hicon_to_png_bytes(hicon: HICON) -> Option<Vec<u8>> {
         if hbm.is_null() || bits.is_null() {
             if !hbm.is_null() { DeleteObject(hbm as _); }
             DeleteDC(hdc);
-            DestroyIcon(hicon);
             return None;
         }
         let old = SelectObject(hdc, hbm as _);
-        let px = std::slice::from_raw_parts_mut(bits as *mut u8, 32 * 32 * 4);
-        for p in px.chunks_exact_mut(4) {
-            p[0] = 255; p[1] = 0; p[2] = 255; p[3] = 0;
-        }
-        DrawIconEx(hdc, 0, 0, hicon, 32, 32, 0, std::ptr::null_mut(), 3);
-        let mut rgba = vec![0u8; 32 * 32 * 4];
-        for (i, p) in px.chunks_exact(4).enumerate() {
-            let o = i * 4;
-            if p[0] == 255 && p[1] == 0 && p[2] == 255 {
-                rgba[o] = 0; rgba[o + 1] = 0; rgba[o + 2] = 0; rgba[o + 3] = 0;
-            } else {
-                rgba[o] = p[2]; rgba[o + 1] = p[1]; rgba[o + 2] = p[0]; rgba[o + 3] = 255;
-            }
-        }
+        let len = (w * h * 4) as usize;
+        let px = std::slice::from_raw_parts_mut(bits as *mut u8, len);
+        px.fill(0);
+        DrawIconEx(hdc, 0, 0, hicon, w, h, 0, std::ptr::null_mut(), 3);
+        let raw = px.to_vec();
         SelectObject(hdc, old);
         DeleteObject(hbm as _);
         DeleteDC(hdc);
-        DestroyIcon(hicon);
+        Some(raw)
+    }
+}
 
-        let Some(img) = RgbaImage::from_raw(32, 32, rgba) else { return None };
-        let mut out: Vec<u8> = Vec::new();
-        image::DynamicImage::ImageRgba8(img).write_to(&mut Cursor::new(&mut out), ImageFormat::Png).ok()?;
-        Some(out)
+fn composite_rgba_over(dst: &mut [u8], src: &[u8]) {
+    for (d, s) in dst.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
+        let sa = s[3] as u32;
+        if sa == 0 {
+            continue;
+        }
+        if sa == 255 {
+            d.copy_from_slice(s);
+            continue;
+        }
+        let da = d[3] as u32;
+        let oa = sa + (da * (255 - sa) + 127) / 255;
+        if oa == 0 {
+            continue;
+        }
+        for c in 0..3 {
+            let v = s[c] as u32 * sa + (d[c] as u32 * da * (255 - sa) + 127) / 255;
+            d[c] = (v / oa).min(255) as u8;
+        }
+        d[3] = oa as u8;
+    }
+}
+
+fn shortcut_arrow_layer_64() -> &'static [u8] {
+    static LAYER: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+    LAYER
+        .get_or_init(|| unsafe {
+            let mut sii: SHSTOCKICONINFO = std::mem::zeroed();
+            sii.cbSize = std::mem::size_of::<SHSTOCKICONINFO>() as u32;
+            if SHGetStockIconInfo(SIID_LINK, SHGSI_ICON | SHGSI_LARGEICON, &mut sii).is_err()
+                || sii.hIcon.0.is_null()
+            {
+                return Vec::new();
+            }
+            let layer = draw_hicon_bgra(sii.hIcon.0 as HICON, 64, 64)
+                .map(|raw| premul_bgra_to_rgba(&raw))
+                .unwrap_or_default();
+            DestroyIcon(sii.hIcon.0);
+            layer
+        })
+        .as_slice()
+}
+
+fn has_shortcut_overlay(path: &Path) -> bool {
+    path.extension()
+        .map(|e| {
+            let s = e.to_string_lossy();
+            s.eq_ignore_ascii_case("lnk") || s.eq_ignore_ascii_case("url")
+        })
+        .unwrap_or(false)
+}
+
+fn shell_item_icon_png(path: &Path) -> Option<Vec<u8>> {
+    unsafe {
+        let w = wide(&path.to_string_lossy());
+        let factory_res: windows::core::Result<IShellItemImageFactory> =
+            SHCreateItemFromParsingName(PCWSTR(w.as_ptr()), None);
+        if let Ok(factory) = factory_res {
+            let flags = SIIGBF_ICONONLY | SIIGBF_BIGGERSIZEOK;
+            let size = windows::Win32::Foundation::SIZE { cx: 64, cy: 64 };
+            if let Ok(hbm) = factory.GetImage(size, flags) {
+                if !hbm.0.is_null() {
+                    let raw_bgra = read_hbitmap_bgra(hbm.0 as HBITMAP).map(|(_, _, bgra)| bgra);
+                    DeleteObject(hbm.0 as HBITMAP as _);
+                    if let Some(bgra) = raw_bgra {
+                        let mut rgba = premul_bgra_to_rgba(&bgra);
+                        if has_shortcut_overlay(path) {
+                            let arrow = shortcut_arrow_layer_64();
+                            if !arrow.is_empty() {
+                                composite_rgba_over(&mut rgba, arrow);
+                            }
+                        }
+                        if let Some(png) = rgba_to_png_bytes(rgba, 64, 64) {
+                            return Some(png);
+                        }
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+fn hicon_to_png_bytes(hicon: HICON, w: i32, h: i32) -> Option<Vec<u8>> {
+    if hicon.is_null() {
+        return None;
+    }
+    let raw = unsafe { draw_hicon_bgra(hicon, w, h) };
+    unsafe { DestroyIcon(hicon) };
+    let raw = raw?;
+    let (uw, uh) = (w as u32, h as u32);
+    let has_alpha = raw.chunks_exact(4).any(|p| p[3] != 0);
+    if has_alpha {
+        rgba_to_png_bytes(premul_bgra_to_rgba(&raw), uw, uh)
+    } else {
+        let mut rgba = Vec::with_capacity(raw.len());
+        for p in raw.chunks_exact(4) {
+            let a = if p[0] == 0 && p[1] == 0 && p[2] == 0 { 0 } else { 255 };
+            rgba.extend_from_slice(&[p[2], p[1], p[0], a]);
+        }
+        rgba_to_png_bytes(rgba, uw, uh)
     }
 }
 
@@ -198,7 +355,7 @@ pub fn icon_data_url(path: &Path, is_dir: bool, cache_dir: &Path) -> String {
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_secs())
         .unwrap_or(0);
-    let key_src = if is_dir { "__folder__".to_string() } else { format!("{}|{}", path.to_string_lossy(), mtime) };
+    let key_src = if is_dir { "__folder__v5".to_string() } else { format!("v5|{}|{}", path.to_string_lossy(), mtime) };
     let key = fnv1a_hex(key_src.as_bytes());
 
     if let Some(v) = mem.lock().ok().and_then(|m| m.get(&key).cloned()) {
@@ -216,14 +373,15 @@ pub fn icon_data_url(path: &Path, is_dir: bool, cache_dir: &Path) -> String {
         return url;
     }
 
-    let url = unsafe {
-        let w = wide(&path.to_string_lossy());
-        let mut info: SHFILEINFOW = std::mem::zeroed();
-        let flags = SHGFI_FLAGS(SHGFI_ICON.0 | SHGFI_LARGEICON.0);
-        let attr = if is_dir { FILE_FLAGS_AND_ATTRIBUTES(0x10) } else { FILE_FLAGS_AND_ATTRIBUTES(0) };
-        SHGetFileInfoW(PCWSTR(w.as_ptr()), attr, Some(&mut info as *mut SHFILEINFOW), std::mem::size_of::<SHFILEINFOW>() as u32, flags);
-        hicon_to_png_bytes(info.hIcon.0 as HICON)
-    };
+    let url = shell_item_icon_png(path).or_else(|| unsafe {
+            let w = wide(&path.to_string_lossy());
+            let mut info: SHFILEINFOW = std::mem::zeroed();
+            let mut flags = SHGFI_FLAGS(SHGFI_ICON.0 | SHGFI_LARGEICON.0);
+            if !path.exists() { flags |= SHGFI_USEFILEATTRIBUTES; }
+            let attr = if is_dir { FILE_FLAGS_AND_ATTRIBUTES(0x10) } else { FILE_FLAGS_AND_ATTRIBUTES(0) };
+            SHGetFileInfoW(PCWSTR(w.as_ptr()), attr, Some(&mut info as *mut SHFILEINFOW), std::mem::size_of::<SHFILEINFOW>() as u32, flags);
+            hicon_to_png_bytes(info.hIcon.0 as HICON, 32, 32)
+        });
 
     match url {
         Some(bytes) => {

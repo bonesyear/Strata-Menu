@@ -51,10 +51,10 @@ body.is-collapsed #app-root {
 .l1-row:not(.is-hover):not(.is-selected):hover { background: var(--hover-bg); }
 .l1-file { cursor: pointer; color: var(--text); }
 .l1-file .l1-ic { display: flex; width: 18px; flex: 0 0 18px; align-items: center; justify-content: center; }
-.l1-file .l1-ic img { width: 17px; height: 17px; display: block; }
+.l1-file .l1-ic img { width: 16px; height: 16px; display: block; object-fit: contain; }
 .l1-file-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .l1-file.is-broken { opacity: .42; }
-.l1-ic img.folder-png { width: 17px; height: 17px; display: block; }
+.l1-ic img.folder-png { width: 16px; height: 16px; display: block; object-fit: contain; }
 
 .rail-btn { position: relative; }
 .rail-btn img.rail-png { width: 22px; height: 22px; display: block; object-fit: contain; }
