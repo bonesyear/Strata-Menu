@@ -1,0 +1,28 @@
+// Pure vector glyphs from Lithic Survey design (no data, no app placeholders).
+window.StrataIcons = (() => {
+const LINE_ICONS = {
+  logo: `<svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect x="3" y="5" width="11.5" height="3.4" rx="0.8" fill="#1D4E89"/><rect x="17.5" y="8.2" width="11.5" height="3.4" rx="0.8" fill="#1D4E89" opacity=".85"/><rect x="3" y="11.6" width="11.5" height="3.4" rx="0.8" fill="#33475E"/><rect x="17.5" y="14.8" width="11.5" height="3.4" rx="0.8" fill="#33475E"/><rect x="3" y="18.2" width="11.5" height="3.4" rx="0.8" fill="#5B6E83"/><rect x="17.5" y="21.4" width="11.5" height="3.4" rx="0.8" fill="#5B6E83"/><rect x="3" y="24.8" width="11.5" height="3.4" rx="0.8" fill="#93A2B3"/><rect x="17.5" y="28" width="9" height="3.4" rx="0.8" fill="#93A2B3" transform="translate(0 -3.2)"/></svg>`,
+  pc: `<svg viewBox="0 0 24 24" class="ic-line"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M9 20h6M12 16.5V20"/></svg>`,
+  control: `<svg viewBox="0 0 24 24" class="ic-line"><path d="M5 5v14M12 5v14M19 5v14"/><rect x="2.8" y="8" width="4.4" height="3.2" rx="1" fill="var(--icon-bg, #fff)"/><rect x="9.8" y="12.5" width="4.4" height="3.2" rx="1" fill="var(--icon-bg, #fff)"/><rect x="16.8" y="6.5" width="4.4" height="3.2" rx="1" fill="var(--icon-bg, #fff)"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" class="ic-line"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 14.4a1.6 1.6 0 00.32 1.76l.06.06a1.9 1.9 0 11-2.69 2.69l-.06-.06a1.6 1.6 0 00-1.76-.32 1.6 1.6 0 00-.97 1.47V20a1.9 1.9 0 11-3.8 0v-.09a1.6 1.6 0 00-1.04-1.46 1.6 1.6 0 00-1.76.32l-.06.06a1.9 1.9 0 11-2.69-2.69l.06-.06a1.6 1.6 0 00.32-1.76 1.6 1.6 0 00-1.47-.97H4a1.9 1.9 0 110-3.8h.09A1.6 1.6 0 005.55 7.2a1.6 1.6 0 00-.32-1.76l-.06-.06a1.9 1.9 0 112.69-2.69l.06.06a1.6 1.6 0 001.76.32h.09A1.6 1.6 0 0010.84 2.7V2.6a1.9 1.9 0 113.8 0v.09a1.6 1.6 0 00.97 1.46 1.6 1.6 0 001.76-.32l.06-.06a1.9 1.9 0 112.69 2.69l-.06.06a1.6 1.6 0 00-.32 1.76v.09a1.6 1.6 0 001.47.97H21a1.9 1.9 0 110 3.8h-.09a1.6 1.6 0 00-1.51 1.06z" transform="translate(0 .4) scale(.96)"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" class="ic-folder"><path d="M3 7.2c0-.8.6-1.4 1.4-1.4h5l1.8 2h8.4c.8 0 1.4.6 1.4 1.4v8.6c0 .8-.6 1.4-1.4 1.4H4.4c-.8 0-1.4-.6-1.4-1.4V7.2z"/></svg>`,
+  chevron: `<svg viewBox="0 0 16 16" class="ic-chev"><path d="M6 3.8l4.2 4.2L6 12.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  search: `<svg viewBox="0 0 24 24" class="ic-line"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5L20 20"/></svg>`,
+  refresh: `<svg viewBox="0 0 24 24" class="ic-line"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 5v6h-6"/></svg>`,
+  close: `<svg viewBox="0 0 16 16" width="15" height="15"><path d="M4.5 4.5l7 7m0-7l-7 7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" class="ic-line" style="width:16px;height:16px"><path d="M12 5.5v13M5.5 12h13"/></svg>`,
+  fileTxt: `<svg viewBox="0 0 24 24" class="ic-app"><path d="M6 2.5h8l4 4V20c0 .8-.6 1.5-1.5 1.5h-10C5.7 21.5 5 20.8 5 20V4c0-.8.4-1.5 1-1.5z" fill="#EEF3F8" stroke="#8FA3B8" stroke-width="1.1"/><path d="M14 2.5v4h4" fill="none" stroke="#8FA3B8" stroke-width="1.1"/><path d="M8 11h8M8 14h8M8 17h5" stroke="#5E7A99" stroke-width="1.3" stroke-linecap="round"/></svg>`,
+  filePdf: `<svg viewBox="0 0 24 24" class="ic-app"><path d="M6 2.5h8l4 4V20c0 .8-.6 1.5-1.5 1.5h-10C5.7 21.5 5 20.8 5 20V4c0-.8.4-1.5 1-1.5z" fill="#FDECEC"/><path d="M14 2.5v4h4" fill="#F5B7B1"/><rect x="4" y="11" width="16" height="7.5" rx="1.6" fill="#D9382B"/><text x="12" y="16.6" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="700" font-size="6.2" fill="#fff">PDF</text></svg>`,
+  fileRp: `<svg viewBox="0 0 24 24" class="ic-app"><path d="M6 2.5h8l4 4V20c0 .8-.6 1.5-1.5 1.5h-10C5.7 21.5 5 20.8 5 20V4c0-.8.4-1.5 1-1.5z" fill="#EEF2FF" stroke="#5B8DEF" stroke-width="1"/><rect x="4.5" y="11" width="15" height="7" rx="1.4" fill="#3B6FD4"/><text x="12" y="16.2" text-anchor="middle" font-family="Bahnschrift, sans-serif" font-weight="700" font-size="6.5" fill="#fff">RP</text></svg>`,
+  fileZip: `<svg viewBox="0 0 24 24" class="ic-app"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="#F4E8C8" stroke="#C9A35B" stroke-width="1"/><path d="M10.5 3v2h3V3m-3 2v2h3V5m-3 2v2h3V7" stroke="#9E7B34" stroke-width="1.4"/><rect x="10" y="12" width="4" height="4" rx=".8" fill="#B89045"/></svg>`,
+  fileMp4: `<svg viewBox="0 0 24 24" class="ic-app"><rect x="2.5" y="4.5" width="19" height="15" rx="3" fill="#E8E4FB"/><rect x="4.5" y="6.5" width="15" height="11" rx="2" fill="#7C5CE7"/><path d="M10.2 9.2l4.2 2.8-4.2 2.8z" fill="#fff"/></svg>`,
+  exe: `<svg viewBox="0 0 24 24" class="ic-app"><rect x="3" y="3" width="18" height="18" rx="4.5" fill="#E4ECF7"/><rect x="5.5" y="6" width="13" height="9" rx="1.4" fill="#3E6FA8"/><path d="M8.5 18h7" stroke="#3E6FA8" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  url: `<svg viewBox="0 0 24 24" class="ic-app"><circle cx="12" cy="12" r="9.2" fill="#E7F3FE" stroke="#4A90D9" stroke-width="1.1"/><path d="M3.2 12h17.6M12 3a14 14 0 010 18M12 3a14 14 0 000 18" fill="none" stroke="#4A90D9" stroke-width="1.1"/></svg>`,
+  broken: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M6.2 4.2l1.6-1.6a2.8 2.8 0 014 4L10.5 8M9.8 11.8l-1.6 1.6a2.8 2.8 0 01-4-4l1.3-1.3"/><path d="M3 13l10-10" stroke="#D97706"/></svg>`
+};
+
+const STRATA_GLYPH = (color) => `<span class="strata-glyph" style="--sg:${color}"><i></i><i></i><i></i></span>`;
+
+
+return { LINE_ICONS, STRATA_GLYPH };
+})();

@@ -25,3 +25,6 @@ Thumbs.db
 desktop.ini
 .env
 .env.*
+
+# Standalone demo shortcut library for verification (§13.1)
+/demo-library/

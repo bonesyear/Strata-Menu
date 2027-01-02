@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Strata-Menu</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div id="panel-slot">
+      <div class="panel" id="main-panel">
+        <div class="masthead" id="masthead">
+          <div class="brand-area" id="brand-area"></div>
+        </div>
+
+        <div class="panel-body">
+          <div class="icon-rail" id="icon-rail">
+            <button class="rail-btn rail-sys-btn" data-sys="pc" title="此电脑"></button>
+            <button class="rail-btn rail-sys-btn" data-sys="control" title="控制面板"></button>
+            <button class="rail-btn rail-sys-btn" data-sys="settings" title="Windows 设置"></button>
+            <div class="rail-sep"><span></span></div>
+            <div class="rail-custom" id="rail-custom"></div>
+            <div class="rail-spacer"></div>
+            <button class="rail-btn rail-add" id="btn-rail-add" title="在资源管理器中打开 _常用 文件夹"></button>
+          </div>
+
+          <div class="dir-list" id="dir-list">
+            <div id="browse-view">
+              <div class="sec-head">
+                <span class="sec-title">目录</span>
+                <span class="sec-line"></span>
+                <span class="sec-count" id="l1-count">0</span>
+              </div>
+              <div class="folder-rows" id="l1-folders"></div>
+
+              <div id="loose-sec">
+                <div class="sec-head sec-head-files">
+                  <span class="sec-title">散放文件</span>
+                  <span class="sec-line"></span>
+                  <span class="sec-count" id="loose-count">0</span>
+                </div>
+                <div class="loose-rows" id="loose-files"></div>
+              </div>
+              <div id="root-empty" class="empty-hint"></div>
+            </div>
+            <div id="search-view" style="display:none"></div>
+          </div>
+        </div>
+
+        <div class="panel-foot">
+          <div class="search-box">
+            <span class="search-ic" id="search-ic"></span>
+            <input id="search-input" class="search-input" type="text" placeholder="搜索名称或路径" autocomplete="off" spellcheck="false" />
+            <span class="kbd" id="search-kbd">Ctrl+F</span>
+          </div>
+          <div class="status-row">
+            <div class="seg-switch" id="sort-seg">
+              <span class="seg-item" data-sort="custom">自定义</span>
+              <span class="seg-item" data-sort="name">名称</span>
+            </div>
+            <div class="status-meta">
+              <span class="sync-dot" id="scan-dot"></span>
+              <span class="item-count" id="item-count">—</span>
+              <button class="status-ic" id="btn-refresh" title="刷新目录"></button>
+              <button class="status-ic" id="btn-settings" title="设置"></button>
+            </div>
+          </div>
+          <div class="status-subrow" id="status-subrow"></div>
+        </div>
+
+        <div class="settings-drawer" id="settings-drawer">
+          <div class="vd-head">
+            <div>
+              <div class="vd-title">设置</div>
+              <div class="vd-sub">修改即时生效并保存到本地配置</div>
+            </div>
+            <button class="vd-close" id="btn-drawer-close">完成</button>
+          </div>
+
+          <div class="vd-sec">桌面驻留模式</div>
+          <div class="vd-modes">
+            <button class="vd-btn mode-btn" data-mode="1">① 融入桌面层</button>
+            <button class="vd-btn mode-btn" data-mode="2">② 窗口置顶</button>
+            <button class="vd-btn mode-btn" data-mode="3">③ 自动隐藏</button>
+          </div>
+
+          <div class="vd-sec">根目录（0 级文件夹）</div>
+          <div class="st-path-box" id="st-root-path" title="">尚未设置</div>
+          <div class="vd-row-btns">
+            <button class="vd-btn" id="btn-st-pick-root">更改目录…</button>
+            <button class="vd-btn" id="btn-st-default-root" title="在「文档」下创建 快捷方式库\_常用 并设为根目录">默认模板</button>
+          </div>
+          <div class="vd-note">最多读取到 4 级目录；第 5 级及更深目录不显示、不搜索。更换后立即重新扫描。</div>
+
+          <div class="vd-sec">顶部品牌展示</div>
+          <div class="seg-switch st-seg-full">
+            <span class="seg-item brand-seg-item" data-brand="logo">默认 Logo</span>
+            <span class="seg-item brand-seg-item" data-brand="banner">Banner 图</span>
+            <span class="seg-item brand-seg-item" data-brand="hidden">隐藏</span>
+          </div>
+          <div id="st-banner-row" style="display:none; margin-top:8px;">
+            <div class="st-path-box" id="st-banner-path" title="">未选择图片</div>
+            <button class="vd-btn" style="width:100%; margin-top:6px;" id="btn-st-pick-banner">选择图片…</button>
+          </div>
+
+          <div class="vd-sec">背景材质与外观</div>
+          <label class="st-check-row"><input type="checkbox" id="st-acrylic-toggle" /> <span>启用 Acrylic 毛玻璃（失败自动降级半透明色）</span></label>
+          <div class="vd-slider-row"><span>背景浓淡 / 透明度</span><span class="vd-val" id="st-alpha-val">170</span></div>
+          <input type="range" id="st-alpha" min="20" max="245" value="170" />
+          <label class="st-check-row"><input type="checkbox" id="st-dark-toggle" /> <span>深色配色</span></label>
+
+          <div class="vd-sec">面板宽度、显示器与位置</div>
+          <div class="vd-slider-row"><span>面板宽度</span><span class="vd-val" id="st-width-val">300</span></div>
+          <input type="range" id="st-width" min="240" max="480" value="300" />
+          <div class="vd-slider-row"><span>目标显示器</span></div>
+          <select id="st-monitor" class="st-select"></select>
+          <div class="vd-slider-row"><span>距左边缘偏移</span><span class="vd-val" id="st-offset-val">0</span></div>
+          <input type="range" id="st-offset" min="0" max="600" value="0" />
+
+          <div class="vd-sec">排序与启动</div>
+          <div class="seg-switch st-seg-full">
+            <span class="seg-item st-sort-item" data-sort="custom">自定义顺序</span>
+            <span class="seg-item st-sort-item" data-sort="name">名称自然排序</span>
+          </div>
+          <label class="st-check-row" style="margin-top:10px;"><input type="checkbox" id="st-autostart" /> <span>开机自启动（当前用户 Run 项）</span></label>
+
+          <div class="vd-sec">浮层与手动排序</div>
+          <div class="vd-stack">
+            <button class="vd-btn" id="btn-st-close-all-flyouts">全部关闭浮层</button>
+            <button class="vd-btn" id="btn-st-clear-order">清空手动排序记录（恢复自然排序）</button>
+          </div>
+
+          <details class="vd-details">
+            <summary>运行与窗口状态</summary>
+            <div class="vd-status" id="status-box">窗口状态加载中（目录仅启动/手动刷新）</div>
+            <div class="vd-row-btns">
+              <button class="vd-btn" id="btn-toggle-vis">显示 / 隐藏</button>
+              <button class="vd-btn" id="btn-refresh-2">刷新目录</button>
+            </div>
+          </details>
+          <div class="vd-hint">目录扫描仅发生在：程序启动、手动点击刷新（或托盘「刷新目录」）、更换根目录。不做后台监听或定时扫描。</div>
+        </div>
+
+        <div class="welcome-overlay" id="welcome-overlay" style="display:none;">
+          <div class="wl-logo" id="wl-logo"></div>
+          <div class="wl-title">欢迎使用 Strata-Menu 层阶</div>
+          <div class="wl-desc">请指定一个存放快捷方式与文件的根目录（0 级文件夹）。程序只会读取它，不会向目录内写入配置。</div>
+          <button class="vd-btn wl-btn" id="btn-wl-default">创建并使用默认快捷方式库</button>
+          <div class="wl-default-sub">将在「文档\快捷方式库」下创建并附带空的 _常用 文件夹</div>
+          <button class="vd-btn wl-btn" id="btn-wl-pick">选择已有文件夹…</button>
+        </div>
+
+        <div id="toast-layer"></div>
+      </div>
+    </div>
+
+    <div id="flyout-layer"></div>
+    <svg id="flyout-links" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="ctx-menu" class="ctx-menu" style="display:none;"></div>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
